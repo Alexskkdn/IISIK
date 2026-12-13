@@ -1,0 +1,61 @@
+syntax = "proto3";
+
+package user;
+
+import "common.proto";
+
+message Role {
+  int32 id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+message User {
+  int32 id = 1;
+  int32 role_id = 2;
+  string email = 3;
+  reserved 4;
+  string first_name = 5;
+  string last_name = 6;
+  string phone = 7;
+  string status = 8;
+  string created_at = 9;
+  Role role = 10;
+}
+
+message GetUserRequest {
+  int32 id = 1;
+}
+
+message UserList { repeated User items = 1; }
+
+message GetUsersRequest {
+  string role = 1;
+  string status = 2;
+}
+
+message CreateUserRequest {
+  int32 role_id = 1;
+  string email = 2;
+  string password = 3;
+  string first_name = 4;
+  string last_name = 5;
+  string phone = 6;
+  string status = 7;
+}
+
+message UpdateUserRequest {
+  int32 id = 1;
+  string email = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string phone = 5;
+  string status = 6;
+}
+
+service UserService {
+  rpc GetUser(GetUserRequest) returns (User);
+  rpc GetUsers(GetUsersRequest) returns (UserList);
+  rpc CreateUser(CreateUserRequest) returns (User);
+  rpc UpdateUser(UpdateUserRequest) returns (User);
+}

@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package client;
+
+import "common.proto";
+
+message Segment {
+  int32 id = 1;
+  string name = 2;
+  string description = 3;
+  string criteria = 4;
+}
+
+message Client {
+  int32 id = 1;
+  int32 segment_id = 2;
+  string first_name = 3;
+  string last_name = 4;
+  string birth_date = 5;
+  string gender = 6;
+  string email = 7;
+  string phone = 8;
+  string status = 9;
+}
+
+message ClientList { repeated Client items = 1; }
+message SegmentList { repeated Segment items = 1; }
+message GetSegmentRequest { int32 id = 1; }
+
+message GetClientRequest { int32 id = 1; }
+
+message GetClientsRequest {
+  int32 segment_id = 1;
+  string status = 2;
+  string search = 3;
+  string order_by = 4;
+  int32 limit = 5;
+  int32 offset = 6;
+  string order_direction = 7;
+}
+
+message CreateClientRequest {
+  int32 segment_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string birth_date = 4;
+  string gender = 5;
+  string email = 6;
+  string phone = 7;
+  string status = 8;
+}
+
+message UpdateClientRequest {
+  int32 id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  string status = 4;
+  string birth_date = 5;
+  string gender = 6;
+  string email = 7;
+  string phone = 8;
+  int32 segment_id = 9;
+}
+
+service ClientService {
+  rpc GetClient(GetClientRequest) returns (Client);
+  rpc GetClients(GetClientsRequest) returns (ClientList);
+  rpc GetSegment(GetSegmentRequest) returns (Segment);
+  rpc GetSegments(common.Empty) returns (SegmentList);
+  rpc CreateClient(CreateClientRequest) returns (Client);
+  rpc UpdateClient(UpdateClientRequest) returns (Client);
+  rpc DeleteClient(GetClientRequest) returns (common.Status);
+}

@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package product;
+
+import "common.proto";
+
+message Category {
+  int32 id = 1;
+  string name = 2;
+  string description = 3;
+}
+
+message Product {
+  int32 id = 1;
+  int32 category_id = 2;
+  string name = 3;
+  string description = 4;
+  double base_rate = 5;
+  string terms = 6;
+  string status = 7;
+}
+
+message ProductList { repeated Product items = 1; }
+message CategoryList { repeated Category items = 1; }
+message GetCategoryRequest { int32 id = 1; }
+
+message GetProductRequest { int32 id = 1; }
+
+message GetProductsRequest {
+  int32 category_id = 1;
+  string status = 2;
+  string order_by = 3;
+  int32 limit = 4;
+  int32 offset = 5;
+  string order_direction = 6;
+}
+
+message UpdateProductRequest { int32 id = 1; int32 category_id = 2; string name = 3; string description = 4; double base_rate = 5; string terms = 6; string status = 7; }
+message DeleteProductRequest { int32 id = 1; }
+
+message CreateProductRequest {
+  int32 category_id = 1;
+  string name = 2;
+  string description = 3;
+  double base_rate = 4;
+  string terms = 5;
+  string status = 6;
+}
+
+service ProductService {
+  rpc GetProduct(GetProductRequest) returns (Product);
+  rpc GetProducts(GetProductsRequest) returns (ProductList);
+  rpc GetCategory(GetCategoryRequest) returns (Category);
+  rpc GetCategories(common.Empty) returns (CategoryList);
+  rpc CreateProduct(CreateProductRequest) returns (Product);
+  rpc UpdateProduct(UpdateProductRequest) returns (Product);
+  rpc DeleteProduct(DeleteProductRequest) returns (common.Status);
+}

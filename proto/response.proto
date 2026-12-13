@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package response;
+
+import "common.proto";
+
+message Response {
+  int32 id = 1;
+  int32 offer_id = 2;
+  string response_type = 3;
+  string response_date = 4;
+  string channel = 5;
+  string comment = 6;
+}
+
+message ResponseList { repeated Response items = 1; }
+
+message GetResponsesRequest {
+  int32 offer_id = 1;
+  int32 client_id = 2;
+  int32 limit = 3;
+  int32 offset = 4;
+  string order_by = 5;
+  string order_direction = 6;
+}
+
+message CreateResponseRequest {
+  int32 offer_id = 1;
+  string response_type = 2;
+  string channel = 3;
+  string comment = 4;
+}
+
+service ResponseService {
+  rpc GetResponses(GetResponsesRequest) returns (ResponseList);
+  rpc CreateResponse(CreateResponseRequest) returns (Response);
+}

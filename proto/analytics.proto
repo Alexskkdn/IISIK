@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package analytics;
+
+import "common.proto";
+
+message CampaignStats {
+  int32 campaign_id = 1;
+  int32 total_offers = 2;
+  int32 total_responses = 3;
+  int32 accepted_count = 4;
+  int32 rejected_count = 5;
+  double conversion_rate = 6;
+  double roi = 7;
+  string calculated_at = 8;
+}
+
+message ProductStats {
+  int32 product_id = 1;
+  int32 total_offers = 2;
+  int32 accepted_count = 3;
+  double conversion_rate = 4;
+  string calculated_at = 5;
+}
+
+message GetCampaignStatsRequest { int32 campaign_id = 1; }
+
+message GetProductStatsRequest { int32 product_id = 1; }
+
+message GetSalesReportRequest {
+  string start_date = 1;
+  string end_date = 2;
+}
+
+message SalesReport {
+  int32 total_offers = 1;
+  int32 total_responses = 2;
+  int32 accepted_count = 3;
+  int32 rejected_count = 4;
+  double conversion_rate = 5;
+  double roi = 6;
+}
+
+service AnalyticsService {
+  rpc GetCampaignStats(GetCampaignStatsRequest) returns (CampaignStats);
+  rpc GetProductStats(GetProductStatsRequest) returns (ProductStats);
+  rpc GetSalesReport(GetSalesReportRequest) returns (SalesReport);
+  rpc GetConversionReport(GetCampaignStatsRequest) returns (CampaignStats);
+}

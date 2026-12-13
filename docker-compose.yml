@@ -1,0 +1,253 @@
+services:
+  user-db: &postgres
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: user, POSTGRES_PASSWORD: pass, POSTGRES_DB: user_db }
+    ports: ["5432:5432"]
+    volumes: ["user_db_data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U user -d user_db"], interval: 5s, timeout: 3s, retries: 20 }
+  client-db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: user, POSTGRES_PASSWORD: pass, POSTGRES_DB: client_db }
+    ports: ["5433:5432"]
+    volumes: ["client_db_data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U user -d client_db"], interval: 5s, timeout: 3s, retries: 20 }
+  product-db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: user, POSTGRES_PASSWORD: pass, POSTGRES_DB: product_db }
+    ports: ["5434:5432"]
+    volumes: ["product_db_data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U user -d product_db"], interval: 5s, timeout: 3s, retries: 20 }
+  campaign-db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: user, POSTGRES_PASSWORD: pass, POSTGRES_DB: campaign_db }
+    ports: ["5435:5432"]
+    volumes: ["campaign_db_data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U user -d campaign_db"], interval: 5s, timeout: 3s, retries: 20 }
+  offer-db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: user, POSTGRES_PASSWORD: pass, POSTGRES_DB: offer_db }
+    ports: ["5436:5432"]
+    volumes: ["offer_db_data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U user -d offer_db"], interval: 5s, timeout: 3s, retries: 20 }
+  response-db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: user, POSTGRES_PASSWORD: pass, POSTGRES_DB: response_db }
+    ports: ["5437:5432"]
+    volumes: ["response_db_data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U user -d response_db"], interval: 5s, timeout: 3s, retries: 20 }
+  analytics-db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: user, POSTGRES_PASSWORD: pass, POSTGRES_DB: analytics_db }
+    ports: ["5438:5432"]
+    volumes: ["analytics_db_data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U user -d analytics_db"], interval: 5s, timeout: 3s, retries: 20 }
+  notification-db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: user, POSTGRES_PASSWORD: pass, POSTGRES_DB: notification_db }
+    ports: ["5439:5432"]
+    volumes: ["notification_db_data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U user -d notification_db"], interval: 5s, timeout: 3s, retries: 20 }
+  auth-db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: user, POSTGRES_PASSWORD: pass, POSTGRES_DB: auth_db }
+    ports: ["5440:5432"]
+    volumes: ["auth_db_data:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U user -d auth_db"], interval: 5s, timeout: 3s, retries: 20 }
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    volumes: ["redis_data:/data"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20 }
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    environment: { ZOOKEEPER_CLIENT_PORT: 2181, ZOOKEEPER_TICK_TIME: 2000 }
+    ports: ["2181:2181"]
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    depends_on: [zookeeper]
+    ports: ["29092:29092"]
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,EXTERNAL://0.0.0.0:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLED: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-broker-api-versions --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  seed:
+    profiles: [apps]
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "seed:all"]
+    environment:
+      USER_SERVICE_DB: postgres://user:pass@user-db:5432/user_db
+      CLIENT_SERVICE_DB: postgres://user:pass@client-db:5432/client_db
+      PRODUCT_SERVICE_DB: postgres://user:pass@product-db:5432/product_db
+      CAMPAIGN_SERVICE_DB: postgres://user:pass@campaign-db:5432/campaign_db
+      OFFER_SERVICE_DB: postgres://user:pass@offer-db:5432/offer_db
+      RESPONSE_SERVICE_DB: postgres://user:pass@response-db:5432/response_db
+      ANALYTICS_SERVICE_DB: postgres://user:pass@analytics-db:5432/analytics_db
+      NOTIFICATION_SERVICE_DB: postgres://user:pass@notification-db:5432/notification_db
+      AUTH_SERVICE_DB: postgres://user:pass@auth-db:5432/auth_db
+    depends_on:
+      user-db: { condition: service_healthy }
+      client-db: { condition: service_healthy }
+      product-db: { condition: service_healthy }
+      campaign-db: { condition: service_healthy }
+      offer-db: { condition: service_healthy }
+      response-db: { condition: service_healthy }
+      analytics-db: { condition: service_healthy }
+      notification-db: { condition: service_healthy }
+      auth-db: { condition: service_healthy }
+
+  auth-service:
+    profiles: [apps]
+    restart: unless-stopped
+
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/auth-service"]
+    environment: { AUTH_SERVICE_DB: postgres://user:pass@auth-db:5432/auth_db }
+    depends_on: { seed: { condition: service_completed_successfully } }
+    ports: ["50059:50059"]
+  user-service:
+    profiles: [apps]
+    restart: unless-stopped
+
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/user-service"]
+    environment: { USER_SERVICE_DB: postgres://user:pass@user-db:5432/user_db }
+    depends_on: { seed: { condition: service_completed_successfully } }
+    ports: ["50051:50051"]
+  client-service:
+    profiles: [apps]
+    restart: unless-stopped
+
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/client-service"]
+    environment: { CLIENT_SERVICE_DB: postgres://user:pass@client-db:5432/client_db }
+    depends_on: { seed: { condition: service_completed_successfully } }
+    ports: ["50052:50052"]
+  product-service:
+    profiles: [apps]
+    restart: unless-stopped
+
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/product-service"]
+    environment: { PRODUCT_SERVICE_DB: postgres://user:pass@product-db:5432/product_db }
+    depends_on: { seed: { condition: service_completed_successfully } }
+    ports: ["50053:50053"]
+  campaign-service:
+    profiles: [apps]
+    restart: unless-stopped
+
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/campaign-service"]
+    environment: { CAMPAIGN_SERVICE_DB: postgres://user:pass@campaign-db:5432/campaign_db }
+    depends_on: { seed: { condition: service_completed_successfully } }
+    ports: ["50054:50054"]
+  offer-service:
+    profiles: [apps]
+    restart: unless-stopped
+
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/offer-service"]
+    environment: { OFFER_SERVICE_DB: postgres://user:pass@offer-db:5432/offer_db }
+    depends_on: { seed: { condition: service_completed_successfully } }
+    ports: ["50055:50055"]
+  response-service:
+    profiles: [apps]
+    restart: unless-stopped
+
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/response-service"]
+    environment: { RESPONSE_SERVICE_DB: postgres://user:pass@response-db:5432/response_db }
+    depends_on: { seed: { condition: service_completed_successfully } }
+    ports: ["50056:50056"]
+  analytics-service:
+    profiles: [apps]
+    restart: unless-stopped
+
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/analytics-service"]
+    environment: { ANALYTICS_SERVICE_DB: postgres://user:pass@analytics-db:5432/analytics_db }
+    depends_on: { seed: { condition: service_completed_successfully } }
+    ports: ["50057:50057"]
+  notification-service:
+    profiles: [apps]
+    restart: unless-stopped
+
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/notification-service"]
+    environment: { NOTIFICATION_SERVICE_DB: postgres://user:pass@notification-db:5432/notification_db }
+    depends_on: { seed: { condition: service_completed_successfully } }
+    ports: ["50058:50058"]
+
+  analytics-consumer:
+    profiles: [apps]
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "consume", "--workspace=@bank/analytics-service"]
+    environment: { ANALYTICS_SERVICE_DB: postgres://user:pass@analytics-db:5432/analytics_db, KAFKA_BROKERS: kafka:9092 }
+    depends_on: { analytics-service: { condition: service_started }, kafka: { condition: service_healthy } }
+    restart: unless-stopped
+  graphql-api:
+    profiles: [apps]
+    build: .
+    env_file: [.env]
+    command: ["npm", "run", "start", "--workspace=@bank/graphql-api"]
+    environment:
+      GRAPHQL_API_CLIENTS_MODE: grpc
+      REDIS_ENABLED: "true"
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:9092
+      GRPC_USER_HOST: user-service
+      GRPC_CLIENT_HOST: client-service
+      GRPC_PRODUCT_HOST: product-service
+      GRPC_CAMPAIGN_HOST: campaign-service
+      GRPC_OFFER_HOST: offer-service
+      GRPC_RESPONSE_HOST: response-service
+      GRPC_ANALYTICS_HOST: analytics-service
+      GRPC_NOTIFICATION_HOST: notification-service
+      GRPC_AUTH_HOST: auth-service
+    depends_on:
+      auth-service: { condition: service_started }
+      user-service: { condition: service_started }
+      client-service: { condition: service_started }
+      product-service: { condition: service_started }
+      campaign-service: { condition: service_started }
+      offer-service: { condition: service_started }
+      response-service: { condition: service_started }
+      analytics-service: { condition: service_started }
+      notification-service: { condition: service_started }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+    ports: ["4000:4000"]
+    restart: unless-stopped
+
+volumes:
+  user_db_data:
+  client_db_data:
+  product_db_data:
+  campaign_db_data:
+  offer_db_data:
+  response_db_data:
+  analytics_db_data:
+  notification_db_data:
+  auth_db_data:
+  redis_data:

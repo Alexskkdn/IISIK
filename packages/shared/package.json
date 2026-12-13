@@ -1,0 +1,10 @@
+{
+  "name": "@bank/shared",
+  "version": "1.0.0",
+  "main": "dist/index.js",
+  "types": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.emit.json"
+  }
+}

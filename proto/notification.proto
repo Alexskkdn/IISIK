@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package notification;
+
+import "common.proto";
+
+message Notification {
+  int32 id = 1;
+  int32 user_id = 2;
+  string type = 3;
+  string text = 4;
+  string sent_at = 5;
+  string read_status = 6;
+}
+
+message NotificationList { repeated Notification items = 1; }
+
+message GetNotificationsRequest {
+  int32 user_id = 1;
+  string read_status = 2;
+  int32 limit = 3;
+  int32 offset = 4;
+  string order_by = 5;
+  string order_direction = 6;
+}
+
+message CreateNotificationRequest {
+  int32 user_id = 1;
+  string type = 2;
+  string text = 3;
+}
+
+service NotificationService {
+  rpc GetNotifications(GetNotificationsRequest) returns (NotificationList);
+  rpc CreateNotification(CreateNotificationRequest) returns (Notification);
+}
